@@ -73,7 +73,8 @@ type Config struct {
 	Listen []string
 
 	// ACME configures how Sunlight automatically obtains certificates for its HTTPS
-	// endpoints. Optional. If missing, Sunlight will listen for plain HTTP or h2c.
+	// endpoints. Optional. Conflicts with TLS. If both are missing, Sunlight will
+	// listen for plain HTTP or h2c.
 	ACME struct {
 		// Cache is the path to the directory where keys and certificates will
 		// be stored. It will be created if it doesn't already exist.
@@ -87,6 +88,17 @@ type Config struct {
 		// Directory is an ACME directory URL to request a certificate from.
 		// Defaults to Let's Encrypt Production. Optional.
 		Directory string
+	}
+
+	TLS struct {
+		// PEM File containing root certificates for client verification. Optional.
+		// If specified, clients will be required to present a matching TLS certificate.
+		// Configuring this prematurely may present a catch-22.
+		CA string
+		// PEM File containing a certificate for serving. Optional. Conflicts with Config.ACME
+		Cert string
+		// Keyfile for the TLS certificate
+		Key string
 	}
 
 	// Checkpoints, ETagS3, or DynamoDB configure the global lock backend, which
@@ -867,6 +879,9 @@ func main() {
 		WriteTimeout: 15 * time.Second,
 		ErrorLog:     stdlog.HTTPErrorLog,
 	}
+	if c.ACME.Cache != "" && c.TLS.Cert != "" {
+		fatalError(logger, "Configuration for ACME conflicts with TLS Certificate")
+	}
 	if *testCertFlag {
 		cert, err := tls.LoadX509KeyPair("sunlight.pem", "sunlight-key.pem")
 		if err != nil {
@@ -887,6 +902,29 @@ func main() {
 			},
 		}
 		s.TLSConfig = m.TLSConfig()
+	} else if c.TLS.Cert != "" {
+		var t tls.Config
+		cert, err := tls.LoadX509KeyPair(c.TLS.Cert, c.TLS.Key)
+		if err != nil {
+			fatalError(logger, "Failed to load TLS Configuration", err)
+		}
+		t.Certificates = []tls.Certificate{cert}
+		if c.TLS.CA != "" {
+			p := x509.NewCertPool()
+			cafile, err := os.ReadFile(c.TLS.CA)
+			if err != nil {
+				fatalError(logger, "Failed to read CA File", err)
+			}
+			ok := p.AppendCertsFromPEM(cafile)
+			if !ok {
+				fatalError(logger, "No certs found in CA File", c.TLS.CA)
+			}
+			p.AppendCertsFromPEM(cafile)
+
+			t.RootCAs = p
+		}
+
+		s.TLSConfig = &t
 	} else {
 		s.Handler = h2c.NewHandler(s.Handler, &http2.Server{})
 	}

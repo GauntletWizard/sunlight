@@ -81,6 +81,17 @@ type Config struct {
 		Directory string
 	}
 
+	TLS struct {
+		// PEM File containing root certificates for client verification. Optional.
+		// If specified, clients will be required to present a matching TLS certificate.
+		// Configuring this prematurely may present a catch-22.
+		CA string
+		// PEM File containing a certificate for serving. Optional. Conflicts with Config.ACME
+		Cert string
+		// Keyfile for the TLS certificate
+		Key string
+	}
+
 	// HomeRedirect is the 302 destination of the root. Optional.
 	HomeRedirect string
 
