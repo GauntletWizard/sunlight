@@ -511,6 +511,29 @@ func main() {
 			},
 		}
 		s.TLSConfig = m.TLSConfig()
+	} else if c.TLS.Cert != "" {
+		var t tls.Config
+		cert, err := tls.LoadX509KeyPair(c.TLS.Cert, c.TLS.Key)
+		if err != nil {
+			fatalError(logger, "Failed to load TLS Configuration", err)
+		}
+		t.Certificates = []tls.Certificate{cert}
+		if c.TLS.CA != "" {
+			p := x509.NewCertPool()
+			cafile, err := os.ReadFile(c.TLS.CA)
+			if err != nil {
+				fatalError(logger, "Failed to read CA File", err)
+			}
+			ok := p.AppendCertsFromPEM(cafile)
+			if !ok {
+				fatalError(logger, "No certs found in CA File", c.TLS.CA)
+			}
+			p.AppendCertsFromPEM(cafile)
+
+			t.RootCAs = p
+		}
+
+		s.TLSConfig = &t
 	} else {
 		s.Handler = h2c.NewHandler(s.Handler, &http2.Server{})
 	}
