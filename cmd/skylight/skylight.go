@@ -63,6 +63,8 @@ import (
 type Config struct {
 	// Listen are the addresses to listen on, e.g. ":443".
 	Listen []string
+	// SkyListen overrides the listen ports if set
+	SkyListen []string
 
 	// ACME configures how Skylight automatically obtains certificates for its HTTPS
 	// endpoints. Optional. If missing, Skylight will listen for plain HTTP or h2c.
@@ -540,6 +542,10 @@ func main() {
 
 	if s.TLSConfig != nil {
 		s.TLSConfig.KeyLogWriter = keylog.Writer
+	}
+
+	if len(c.SkyListen) > 0 {
+		c.Listen = c.SkyListen
 	}
 
 	if len(c.Listen) == 0 {

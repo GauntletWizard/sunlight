@@ -71,6 +71,8 @@ type Config struct {
 
 	// Listen are the addresses to listen on, e.g. ":443".
 	Listen []string
+	// SkyListen does nothing in Sunlight. It's documented for parity with Skylight
+	SkyListen []string
 
 	// ACME configures how Sunlight automatically obtains certificates for its HTTPS
 	// endpoints. Optional. Conflicts with TLS. If both are missing, Sunlight will
