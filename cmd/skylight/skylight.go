@@ -368,7 +368,7 @@ func main() {
 
 		// Finally, the per-path mux handler that specialize the request,
 		// setting headers and context keys.
-		patternPrefix := "GET " + prefix.Host + prefix.Path
+		patternPrefix := "GET " + prefix.Hostname() + prefix.Path
 		mux.HandleFunc(patternPrefix+"/checkpoint", func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Access-Control-Allow-Origin", "*")
 			w.Header().Set("Content-Type", "text/plain; charset=utf-8")

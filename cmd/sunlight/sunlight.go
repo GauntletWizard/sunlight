@@ -768,14 +768,14 @@ func main() {
 			logger.Info("log is not accepting submissions (sunsetted)",
 				"tree_size", sunsetErr.FinalTree.N, "timestamp", sunsetErr.FinalTimestamp)
 		}
-		mux.Handle(prefix.Host+prefix.Path+"/ct/v1/", http.StripPrefix(prefix.Path, l.Handler()))
+		mux.Handle(prefix.Hostname()+prefix.Path+"/ct/v1/", http.StripPrefix(prefix.Path, l.Handler()))
 
 		acmeHosts = append(acmeHosts, prefix.Hostname())
 
 		prometheus.WrapRegistererWith(prometheus.Labels{"log": lc.ShortName}, sunlightMetrics).
 			MustRegister(l.Metrics()...)
 
-		mux.HandleFunc(prefix.Host+prefix.Path+"/log.v3.json", func(w http.ResponseWriter, r *http.Request) {
+		mux.HandleFunc(prefix.Hostname()+prefix.Path+"/log.v3.json", func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "application/json")
 			li, _ := logInfoForShortName(lc.ShortName)
 			e := json.NewEncoder(w)
@@ -854,9 +854,9 @@ func main() {
 			fatalError(logger, "SubmissionPrefix must have a host",
 				"prefix", c.Witness.SubmissionPrefix)
 		}
-		mux.Handle(prefix.Host+prefix.Path+"/", http.StripPrefix(prefix.Path, w.Handler()))
+		mux.Handle(prefix.Hostname()+prefix.Path+"/", http.StripPrefix(prefix.Path, w.Handler()))
 
-		acmeHosts = append(acmeHosts, prefix.Host)
+		acmeHosts = append(acmeHosts, prefix.Hostname())
 
 		witnessMetrics := prometheus.WrapRegistererWithPrefix("witness_", sunlightMetrics)
 		witnessMetrics.MustRegister(w.Metrics()...)
